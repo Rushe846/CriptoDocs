@@ -18,6 +18,29 @@ FAILS_BEFORE_DELAY = 3
 BASE_DELAY_SECONDS = 2
 MAX_DELAY_SECONDS = 60
 
+# --- Cifrado simétrico (AES-256-GCM) ---
+AES_KEY_BYTES = 32
+GCM_NONCE_BYTES = 12    # 96 bit
+GCM_TAG_BYTES = 16
+
+# --- RSA ---
+RSA_KEY_BITS = 3072     # ~128 bit de seguridad (NIST SP 800-57)
+MIN_RSA_BITS = 3072     # no se acepta ninguna clave pública menor
+RSA_PUBLIC_EXPONENT = 65537
+RSA_BLOCK_BYTES = RSA_KEY_BITS // 8   # firma PSS o clave envuelta con OAEP: 384 bytes
+
+# --- Sobres ---
+MAX_PLAINTEXT_BYTES = 1 << 20          # 1 MiB
+ENVELOPE_MAX_AGE_SECONDS = 30 * 24 * 3600
+
+# --- PKI ---
+USER_DOMAIN = "users.criptodocs.local"  # SAN de cada usuario: <usuario>.<USER_DOMAIN>
+CA_COMMON_NAME = "CriptoDocs Root CA"
+CA_VALIDITY_DAYS = 3650
+USER_CERT_VALIDITY_DAYS = 365
+CRL_VALIDITY_DAYS = 7
+CLOCK_SKEW_SECONDS = 300
+
 # --- Rutas ---
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DICTIONARY_PATH = PROJECT_ROOT / "diccionario.txt"

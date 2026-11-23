@@ -27,3 +27,35 @@ class AccountLockedError(CryptoDocsError):
     def __init__(self, seconds_left: int):
         super().__init__(f"Demasiados intentos. Espera {seconds_left} s.")
         self.seconds_left = seconds_left
+
+# --- Núcleo criptográfico y PKI ---
+class IntegrityError(CryptoDocsError):
+    """Tag AES-GCM inválido: datos o AAD alterados, o clave incorrecta."""
+
+
+class DecryptionError(CryptoDocsError):
+    """Fallo al descifrar con RSA-OAEP (clave privada incorrecta o dato alterado)."""
+
+
+class SignatureVerificationError(CryptoDocsError):
+    """Firma digital inválida: el mensaje se rechaza."""
+
+
+class KeystoreError(CryptoDocsError):
+    """Keystore ilegible, manipulado, con permisos inseguros o clave incorrecta."""
+
+
+class CertificateError(CryptoDocsError):
+    """El certificado no supera la validación (cadena, vigencia, identidad, usos...)."""
+
+
+class CertificateRevokedError(CertificateError):
+    """El certificado figura en la CRL."""
+
+
+class MalformedEnvelopeError(InvalidInputError):
+    """Estructura binaria del sobre inválida (truncado, magic erróneo, bytes sobrantes)."""
+
+
+class MessageExpiredError(CryptoDocsError):
+    """Mensaje fuera de la ventana de validez temporal."""
