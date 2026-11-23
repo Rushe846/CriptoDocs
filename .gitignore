@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Nunca subir secretos ni datos generados
+*.pem
+*.key
+*.db
+*.sqlite
+keystore/
+mailbox_data/
+ca_data/
+.env
