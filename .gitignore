@@ -13,3 +13,6 @@ keystore/
 mailbox_data/
 ca_data/
 .env
+
+# Artefactos de empaquetado
+*.egg-info/
