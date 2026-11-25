@@ -75,3 +75,13 @@ class UnsupportedImageError(StegoError):
 
 class ExtractionError(StegoError):
     """No hay un mensaje válido en la imagen (o la clave es incorrecta)."""
+
+
+
+
+class MailboxError(CryptoDocsError):
+    """Error al leer o escribir en el buzón."""
+
+
+class ReplayError(CryptoDocsError):
+    """Mensaje repetido: su id ya se recibió."""

@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+data/
 
 # Nunca subir secretos ni datos generados
 *.pem

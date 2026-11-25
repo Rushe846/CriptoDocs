@@ -50,3 +50,8 @@ DB_PATH = PROJECT_ROOT / "data" / "users.db"
 # --- Esteganografía ---
 STEGO_MAX_OCCUPANCY = 0.25        # como mucho el 25 % de los bits de la imagen
 STEGO_MAX_PIXELS = 4_000_000      # ~2000x2000: limita memoria y bombas de descompresión
+
+
+
+# --- Datos de ejecución ---
+DATA_DIR = PROJECT_ROOT / "data"
