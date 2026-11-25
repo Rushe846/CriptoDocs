@@ -1,0 +1,51 @@
+# Tabla de ataques
+
+Cada ataque tiene su defensa, el módulo que la implementa y la prueba que lo demuestra
+(`pytest` desde la raíz; los nombres son `fichero::test`).
+
+## Los cuatro ataques de la memoria
+
+| # | Ataque | Qué intenta el atacante | Defensa | Módulo | Prueba |
+|---|---|---|---|---|---|
+| 1 | **Replay** | Copiar la imagen del buzón (canal público) y volver a dejarla para que el destinatario repita la orden | Id de mensaje de 128 bit en la cabecera firmada; se registra en `replay.db` solo tras verificar firma y tag (no se pueden "quemar" ids con basura); ventana de validez de 30 días y borrado de ids antiguos | `mailbox/replay.py`, `crypto/envelope.py`, `client/client.py` | `test_attacks.py::test_replay_se_rechaza`, `test_replay.py::test_id_repetido_se_rechaza`, `::test_los_ids_antiguos_se_borran`, `test_envelope.py::test_expired_or_future_message_is_rejected`; demo: paso 6-7 de `scripts/demo.sh` |
+| 2 | **Suplantación con un certificado válido de otro usuario** (el error de la P4) | Mallory tiene un certificado legítimo de la CA y firma como si fuera alice | Se valida la cadena con `PolicyBuilder`, la vigencia, BasicConstraints, KeyUsage, la CRL y que el SAN coincida con el usuario esperado (el emisor que declara el sobre); la firma RSA-PSS cubre el destinatario y la clave envuelta | `pki/validation.py`, `pki/ca.py`, `client/client.py` | `test_attacks.py::test_suplantacion_con_certificado_valido_de_otro_usuario`, `test_pki.py::test_certificate_of_another_user_is_rejected_even_with_valid_signature`, `::test_user_with_different_case_does_not_impersonate`, `test_envelope.py::test_signature_from_other_key_is_rejected` |
+| 3 | **Robo de la BD y del keystore** | Llevarse `users.db` y `keystores/*.json`; diccionario offline contra el verificador; usar el verificador como clave | scrypt N=2^17 (128 MiB y ~0,4 s por intento) con sal de 16 B por usuario; el verificador y la clave del keystore salen de HKDF con `info` distintos (el verificador robado no abre el keystore); claves privadas cifradas con AES-256-GCM, ficheros 0600; política de 12+ caracteres y diccionario; retardo exponencial en el login | `crypto/passwords.py`, `crypto/kdf.py`, `crypto/keystore.py`, `users/` | `test_db_theft.py` (7 pruebas: el diccionario rompe una contraseña débil admitida, una fuera del diccionario no cae, verificador y claves al azar no abren el keystore, no hay claves en claro, coste por intento); `test_passwords.py::test_el_verificador_guardado_no_sirve_como_clave_del_keystore`; `scripts/dictionary_attack_demo.py` |
+| 4 | **Estegoanálisis** | Detectar que un PNG del buzón lleva un mensaje (chi-cuadrado de pares de valores) | LSB *matching* (±1 al azar con `os.urandom`) en vez de sobrescribir el bit; posiciones por permutación ChaCha20 con clave de la DEK; como mucho el 25 % de la capacidad. **No es la barrera**: aunque se detecte, el contenido sigue cifrado y firmado | `stego/lsb.py`, `stego/permutation.py`, `stego/metrics.py` | `test_stego.py`; medidas con `scripts/stego_analysis.py` (resultados abajo) |
+
+### Resultado del ataque 4 (foto JPEG de 2000x1333 convertida a PNG, 3 repeticiones)
+
+| Ocupación | Método | PSNR (dB) | Valores cambiados | chi2/g.l. |
+|---|---|---|---|---|
+| 0 % (foto limpia) | - | inf | 0 % | 242,4 |
+| 5 % (49.599 B) | LSB matching (proyecto) | 64,16 | 2,50 % | 217,0 |
+| 5 % | LSB replacement | 64,15 | 2,50 % | 218,6 |
+| 12,5 % (124.580 B) | LSB matching (proyecto) | 60,17 | 6,25 % | 199,2 |
+| 12,5 % | LSB replacement | 60,17 | 6,25 % | 185,6 |
+| 25 % (249.549 B) | LSB matching (proyecto) | 57,16 | 12,50 % | 227,5 |
+| 25 % | LSB replacement | 57,16 | 12,51 % | 136,9 |
+
+Lectura: el PSNR (> 57 dB, cambio de ±1) es el mismo en los dos métodos y no distingue nada. El chi-cuadrado sí:
+con replacement el estadístico baja de forma monótona (-43 % al 25 %) porque iguala los pares (2k, 2k+1); con
+matching apenas se mueve (-6 % al 25 %). Limitaciones, para decirlas en la defensa: el p-valor sale `<0,0001` en todas
+las filas, incluida la foto limpia (una foto reencodada desde JPEG ya tiene un histograma muy poco uniforme), así que
+la evidencia es la tendencia de chi2/g.l. y no el p; y el *matching* del proyecto no es puro: para no cambiar el
+valor `>> 2` (la clave de las posiciones de la clave envuelta depende de ello) los valores que acaban en 0 o 3 (mod 4)
+solo pueden cambiar en un sentido, como en replacement. Con una foto de cámara real los números cambian: repetir el
+script con la foto elegida para la memoria.
+
+## Pruebas negativas que pide el enunciado
+
+| Caso | Qué debe pasar | Prueba |
+|---|---|---|
+| Modificar el ciphertext o la cabecera (AAD) | `IntegrityError`; no se devuelve contenido | `test_envelope.py::test_single_bit_flip_in_body_is_rejected`, `::test_valid_signature_but_modified_ciphertext_fails_gcm`, `::test_valid_signature_but_modified_header_fails_gcm_aad`, `test_symmetric.py::test_any_single_bit_flip_is_rejected` |
+| Modificar el tag | Se rechaza (el tag es parte del blob GCM) | `test_symmetric.py::test_any_single_bit_flip_is_rejected` |
+| Modificar la firma o firmar con otra clave | `SignatureVerificationError` antes de descifrar | `test_asymmetric.py::test_pss_modified_signature_is_rejected`, `test_envelope.py::test_signature_from_other_key_is_rejected` |
+| Clave incorrecta | Falla el desenvolver OAEP / el tag GCM | `test_envelope.py::test_wrong_dek_is_rejected`, `::test_third_party_cannot_unwrap`, `test_keystore.py::test_wrong_key_is_rejected` |
+| Contraseña incorrecta | Error genérico, igual que usuario inexistente, y retardo creciente | `test_login.py::test_contrasena_incorrecta`, `::test_usuario_inexistente_da_el_mismo_error_que_contrasena_mala`, `::test_el_retardo_crece_de_forma_exponencial_hasta_un_maximo`, `test_attacks.py::test_contrasena_incorrecta` |
+| Repetir un mensaje | `ReplayError` | ataque 1 |
+| Certificado correcto / de otro usuario / caducado / de otra CA / revocado | Solo el primero pasa | `test_pki.py::test_valid_sign_and_enc_certificates`, `::test_certificate_of_another_user_is_rejected_even_with_valid_signature`, `::test_expired_certificate_is_rejected`, `::test_certificate_from_another_ca_is_rejected`, `::test_revoked_certificate_is_rejected`, `test_attacks.py::test_no_se_envia_a_un_certificado_revocado` |
+| Nombres de usuario raros | `InvalidInputError`; nada sale de la carpeta de datos | `test_input_validation.py` (nombres), `test_passwords.py::test_usuarios_no_validos`, `test_login.py::test_inyeccion_sql_no_funciona` |
+| JPEG en vez de PNG | `UnsupportedImageError` | `test_attacks.py::test_jpeg_en_vez_de_png`, `test_stego.py::test_jpeg_rechazado`, `test_input_validation.py` |
+| Mensaje que no cabe | `CapacityError` | `test_attacks.py::test_mensaje_que_no_cabe`, `test_input_validation.py::test_mensaje_que_no_cabe_por_el_limite_de_ocupacion` |
+| PNG alterado en el buzón | No se entrega nada | `test_attacks.py::test_png_alterado_no_se_entrega` |
+| Tamaños y vacíos: documento > 1 MiB, imagen > 32 MiB, bomba de descompresión, PNG truncado, sobre vacío | Error propio, sin consumir memoria | `test_input_validation.py` |
