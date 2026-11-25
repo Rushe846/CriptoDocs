@@ -59,3 +59,19 @@ class MalformedEnvelopeError(InvalidInputError):
 
 class MessageExpiredError(CryptoDocsError):
     """Mensaje fuera de la ventana de validez temporal."""
+
+
+class StegoError(CryptoDocsError):
+    """Error en la esteganografía."""
+
+
+class CapacityError(StegoError):
+    """El mensaje no cabe en la imagen (límite de ocupación)."""
+
+
+class UnsupportedImageError(StegoError):
+    """Imagen no válida: solo se admite PNG."""
+
+
+class ExtractionError(StegoError):
+    """No hay un mensaje válido en la imagen (o la clave es incorrecta)."""

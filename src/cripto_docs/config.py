@@ -45,3 +45,8 @@ CLOCK_SKEW_SECONDS = 300
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DICTIONARY_PATH = PROJECT_ROOT / "diccionario.txt"
 DB_PATH = PROJECT_ROOT / "data" / "users.db"
+
+
+# --- Esteganografía ---
+STEGO_MAX_OCCUPANCY = 0.25        # como mucho el 25 % de los bits de la imagen
+STEGO_MAX_PIXELS = 4_000_000      # ~2000x2000: limita memoria y bombas de descompresión
