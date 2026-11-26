@@ -9,13 +9,29 @@ from cripto_docs import config
 from cripto_docs.client import client
 from cripto_docs.exceptions import CryptoDocsError, InvalidInputError
 from cripto_docs.logging_setup import setup_logging
+from cripto_docs.users.policy import validate_password, validate_username
 
 
-def _secret(prompt: str, *, confirm: bool = False) -> str:
-    value = getpass.getpass(prompt)
-    if confirm and getpass.getpass("Repítela: ") != value:
-        raise InvalidInputError("las dos entradas no coinciden")
-    return value
+MAX_TRIES = 3
+
+
+def _secret(prompt: str) -> str:
+    return getpass.getpass(prompt)
+
+
+def _new_secret(prompt: str) -> str:
+    """Pide una contraseña NUEVA: valida la política al momento, la pide dos veces y deja reintentar."""
+    for _ in range(MAX_TRIES):
+        value = getpass.getpass(prompt)
+        try:
+            validate_password(value)
+        except InvalidInputError as exc:  # incluye WeakPasswordError
+            print(f"  {exc}", file=sys.stderr)
+            continue
+        if getpass.getpass("Repítela: ") == value:
+            return value
+        print("  Las dos entradas no coinciden.", file=sys.stderr)
+    raise InvalidInputError("demasiados intentos fallidos")
 
 
 def _read_limited(path: str, limit: int, what: str) -> bytes:
@@ -26,12 +42,13 @@ def _read_limited(path: str, limit: int, what: str) -> bytes:
 
 
 def cmd_init_ca(args, ws):
-    client.init_ca(ws, _secret("Passphrase de la CA: ", confirm=True))
+    client.init_ca(ws, _new_secret("Passphrase de la CA: "))
     print(f"CA creada en {ws.ca_dir}")
 
 
 def cmd_register(args, ws):
-    password = _secret(f"Contraseña para {args.user}: ", confirm=True)
+    validate_username(args.user)  # falla antes de pedir nada si el nombre no vale
+    password = _new_secret(f"Contraseña para {args.user}: ")
     ca_pass = _secret("Passphrase de la CA: ")
     client.register_user(ws, args.user, password, ca_pass)
     print(f"Usuario '{args.user}' registrado (claves y certificados creados).")

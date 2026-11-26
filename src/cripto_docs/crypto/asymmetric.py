@@ -87,7 +87,7 @@ def oaep_decrypt(private_key: rsa.RSAPrivateKey, ciphertext: bytes) -> bytes:
     try:
         return private_key.decrypt(ciphertext, _oaep())
     except ValueError as exc:
-        log.warning("RSA-OAEP: descifrado rechazado")
+        log.debug("RSA-OAEP: descifrado rechazado")
         raise DecryptionError("RSA-OAEP: clave incorrecta o dato alterado") from exc
 
 

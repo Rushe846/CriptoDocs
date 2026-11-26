@@ -1,6 +1,6 @@
 """Registro y login (Fase 1): contraseña mala, usuario inexistente, retardo creciente."""
 import sqlite3
-
+import os
 import pytest
 
 from cripto_docs import config
@@ -111,7 +111,7 @@ def test_bd_no_guarda_la_contrasena_ni_un_hash_sin_sal(db_path):
     assert hashlib.sha256(PW.encode()).digest() not in raw
     assert hashlib.sha256(PW.encode()).hexdigest().encode() not in raw
 
-
+@pytest.mark.skipif(os.name != "posix", reason="los permisos 0600 son POSIX; en Windows no se aplican")
 def test_permisos_de_la_bd(db_path):
     assert oct(db_path.stat().st_mode & 0o777) == "0o600"
 

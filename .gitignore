@@ -4,6 +4,9 @@ __pycache__/
 venv/
 .pytest_cache/
 data/
+recibidos/
+secreto.txt
+diferencia.png
 
 # Nunca subir secretos ni datos generados
 *.pem
