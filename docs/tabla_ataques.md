@@ -37,7 +37,11 @@ para no cambiar el valor `>> 2` (la clave de las posiciones de la clave envuelta
 acaban en 0 o 3 (mod 4) solo pueden cambiar en un sentido, como en replacement, y eso explica que no llegue a ser
 indetectable; (3) la ocupación está limitada al 25 % y el resultado depende de la imagen: con una foto de 2000x1333
 la bajada fue del -43 % (replacement) frente a un -6 % (matching), y con `cat.png` (421x436) el chi2/g.l. de
-matching incluso subió; (4) la esteganografía no es la barrera: aunque se detecte, el contenido sigue cifrado y firmado.
+matching incluso subió; (4) la esteganografía no es la barrera: aunque se detecte, el contenido sigue cifrado y firmado;
+(5) la imagen del buzón pesa bastante más que la portada: el ruido del LSB no se comprime en PNG (`cat_2.png`: 351 KB en
+RGB sin ocultar, 558 KB con el PDF de 30 KB y 643 KB con 62 KB) y además pasa de RGBA a RGB. Quien tenga la portada
+original puede notar el cambio de tamaño y de modo y ver qué píxeles cambiaron (`scripts/inspect_stego.py`), así que la
+portada no debe ser una imagen pública ni reutilizarse. No afecta a la confidencialidad: el contenido sigue cifrado.
 
 ## Pruebas negativas que pide el enunciado
 

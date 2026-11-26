@@ -39,6 +39,9 @@ python -m cripto_docs receive --user bob --out recibidos
 * La imagen portadora debe ser **PNG** (JPEG se rechaza) y el documento no puede pasar de 1 MiB. El mensaje usa como
   mucho el 25 % de los bits de la imagen; si no cabe, `send` falla.
 * `receive` devuelve código 2 si algún sobre del buzón se rechaza (replay, firma mala, certificado revocado...).
+* El sobre no lleva nombre de fichero (si lo llevara, el emisor podría escribir fuera de la carpeta de salida):
+  `receive` guarda `<emisor>_<id>.<ext>` y deduce la extensión del contenido (`.pdf`, `.png`, `.jpg`, `.gif`, `.zip`,
+  `.txt` si es texto UTF-8, `.bin` en otro caso).
 * Las contraseñas se piden por teclado (`getpass`); mínimo 12 caracteres y que no estén en `diccionario.txt`.
 
 ## Demo y scripts

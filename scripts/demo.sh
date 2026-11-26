@@ -73,8 +73,8 @@ step "5. bob recoge, verifica certificado y firma, y descifra" "${CLI[@]}" recei
 "${CLI[@]}" receive --user bob --out "$OUT"
 echo
 echo "Contenido recuperado:"
-cat "$OUT"/alice_*.bin
-cmp "$DOC" "$OUT"/alice_*.bin && echo "Idéntico al documento original."
+cat "$OUT"/alice_*
+cmp "$DOC" "$OUT"/alice_*.txt && echo "Idéntico al documento original."
 
 step "6. Ataque de replay: el atacante vuelve a dejar la imagen copiada" \
   cp "copia-del-atacante.png" "buzón/replay.png"

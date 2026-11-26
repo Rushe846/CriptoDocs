@@ -41,6 +41,33 @@ def _read_limited(path: str, limit: int, what: str) -> bytes:
     return p.read_bytes()
 
 
+# El sobre no lleva nombre de fichero (un nombre elegido por el emisor permitiría escribir fuera de la
+# carpeta de salida). Al recibir, la extensión se deduce del contenido con esta lista fija.
+_SIGNATURES = (
+    (b"%PDF-", ".pdf"),
+    (b"\x89PNG\r\n\x1a\n", ".png"),
+    (b"\xff\xd8\xff", ".jpg"),
+    (b"GIF87a", ".gif"),
+    (b"GIF89a", ".gif"),
+    (b"PK\x03\x04", ".zip"),
+)
+_TEXT_CONTROL = set(range(0, 32)) - {9, 10, 13}  # tabulador, salto de línea y retorno de carro valen
+
+
+def guess_extension(data: bytes) -> str:
+    """Extensión según los primeros bytes (o .txt si es texto UTF-8, o .bin). Nunca depende del emisor."""
+    for magic, ext in _SIGNATURES:
+        if data.startswith(magic):
+            return ext
+    if data and not _TEXT_CONTROL.intersection(data):
+        try:
+            data.decode("utf-8")
+            return ".txt"
+        except UnicodeDecodeError:
+            pass
+    return ".bin"
+
+
 def cmd_init_ca(args, ws):
     client.init_ca(ws, _new_secret("Passphrase de la CA: "))
     print(f"CA creada en {ws.ca_dir}")
@@ -68,7 +95,7 @@ def cmd_receive(args, ws):
     out = Path(args.out)
     for m in result.messages:
         out.mkdir(parents=True, exist_ok=True)
-        target = out / f"{m.header.sender}_{m.header.msg_id.hex()[:8]}.bin"
+        target = out / f"{m.header.sender}_{m.header.msg_id.hex()[:8]}{guess_extension(m.plaintext)}"
         target.write_bytes(m.plaintext)
         when = dt.datetime.fromtimestamp(m.header.timestamp, dt.timezone.utc).isoformat(timespec="seconds")
         print(f"OK  de {m.header.sender} ({when}): {len(m.plaintext)} B -> {target}")
