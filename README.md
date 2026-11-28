@@ -6,7 +6,7 @@ pseudoaleatorias). La imagen se deja en un buzón (una carpeta pública en la qu
 recoge, valida el certificado del emisor, verifica la firma y descifra. La esteganografía es el canal de transporte,
 no la protección: aunque se encuentre el mensaje, sigue cifrado y firmado.
 
-Práctica final de Criptografía (UC3M). Memoria en `docs/memoria.md`, ataques y sus pruebas en
+Práctica final de Criptografía (UC3M). Memoria en `docs/Memoria_CriptoDocs.pdf`, ataques y sus pruebas en
 `docs/tabla_ataques.md`.
 
 ## Instalación
