@@ -168,9 +168,11 @@ def test_imagen_con_demasiados_pixeles(world):
         lsb.load_png(bomb)
 
 
-def test_imagen_con_miles_de_millones_de_pixeles_la_corta_pillow():
+def test_imagen_con_cientos_de_millones_de_pixeles_la_corta_pillow():
     side = 20_000  # 400 Mpx: Pillow lanza DecompressionBombError y lo traducimos
-    bomb = png(np.zeros((side, side), dtype=bool), "1")
+    buf = io.BytesIO()
+    Image.new("1", (side, side)).save(buf, format="PNG")  # sin crear un array de 400 MB en memoria
+    bomb = buf.getvalue()
     with pytest.raises(UnsupportedImageError):
         lsb.load_png(bomb)
 
