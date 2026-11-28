@@ -4,6 +4,7 @@ Cada usuario nuevo cuesta unos segundos (scrypt + 2 claves RSA-3072), así que e
 mundo se crea una sola vez por módulo y cada test parte de un buzón vacío.
 """
 import io
+import datetime as dt
 
 import numpy as np
 import pytest
@@ -18,6 +19,10 @@ from cripto_docs.pki import validation
 from cripto_docs.pki.ca import CertificateAuthority, Purpose, load_user_certificate
 from cripto_docs.stego import lsb
 from cripto_docs.users import service as users
+from cripto_docs import config
+from cripto_docs.exceptions import CertificateError
+from cripto_docs.pki import ca as ca_module
+from cripto_docs.pki import revocation
 
 CA_PASS = "frase-de-la-ca-muy-larga-1"
 PASSWORDS = {name: f"clave-de-{name}-bastante-larga" for name in ("alice", "bob", "mallory", "carol")}
@@ -124,3 +129,13 @@ def test_no_se_envia_a_un_certificado_revocado(ws):
     ca.revoke(load_user_certificate(ws.ca_dir, "carol", Purpose.ENCRYPT))
     with pytest.raises(CertificateRevokedError):
         client.send(ws, "alice", PASSWORDS["alice"], "carol", b"hola", cover())
+
+def test_una_crl_caducada_se_rechaza_y_refresh_la_renueva(tmp_path):
+    """La CRL vale 7 días; caducada, la validación falla cerrado hasta que se reemite."""
+    ca_dir = tmp_path / "ca"
+    ca = CertificateAuthority.create(ca_dir, CA_PASS)
+    futuro = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=config.CRL_VALIDITY_DAYS + 1)
+    with pytest.raises(CertificateError):
+        revocation.verify_crl(ca_module.load_crl(ca_dir), ca.certificate, futuro)
+    ca.refresh_crl(now=futuro)
+    revocation.verify_crl(ca_module.load_crl(ca_dir), ca.certificate, futuro)

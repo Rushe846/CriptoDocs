@@ -45,6 +45,10 @@ def cmd_init_ca(args, ws):
     client.init_ca(ws, _new_secret("Passphrase de la CA: "))
     print(f"CA creada en {ws.ca_dir}")
 
+def cmd_refresh_crl(args, ws):
+    client.refresh_crl(ws, _secret("Passphrase de la CA: "))
+    print(f"CRL reemitida: válida {config.CRL_VALIDITY_DAYS} días más.")
+
 
 def cmd_register(args, ws):
     validate_username(args.user)  # falla antes de pedir nada si el nombre no vale
@@ -87,6 +91,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("init-ca", help="crea la autoridad de certificación")
     s.set_defaults(func=cmd_init_ca)
+
+    s = sub.add_parser("refresh-crl", help="reemite la CRL (caduca cada 7 días)")
+    s.set_defaults(func=cmd_refresh_crl)
 
     s = sub.add_parser("register", help="registra un usuario")
     s.add_argument("user")
