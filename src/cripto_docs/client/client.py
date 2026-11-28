@@ -75,6 +75,11 @@ def init_ca(ws: Workspace, ca_passphrase: str) -> None:
     validate_password(ca_passphrase)  # misma política que las contraseñas
     CertificateAuthority.create(ws.ca_dir, ca_passphrase)
 
+def refresh_crl(ws: Workspace, ca_passphrase: str) -> None:
+    """Reemite la CRL con fechas nuevas. Sin una CRL vigente no se acepta ningún certificado."""
+    CertificateAuthority.load(ws.ca_dir, ca_passphrase).refresh_crl()
+    log.info("CRL reemitida (válida %d días más)", config.CRL_VALIDITY_DAYS)
+
 
 def register_user(ws: Workspace, username: str, password: str, ca_passphrase: str) -> None:
     """Alta completa: cuenta, dos pares RSA cifrados y dos certificados emitidos por la CA."""
